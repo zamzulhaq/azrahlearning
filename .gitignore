@@ -35,5 +35,6 @@ android/app/google-services.json
 .idea
 .DS_Store
 
-# Local design archives
+# Local design archives & Vercel
 referensi.zip
+.vercel
