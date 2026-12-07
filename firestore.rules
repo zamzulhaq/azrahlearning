@@ -1,0 +1,372 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return hasUserDoc() && userDoc().data.role == 'admin';
+    }
+
+    function isApprovedStudent() {
+      return hasUserDoc()
+        && userDoc().data.role == 'student'
+        && userDoc().data.approvalStatus == 'approved';
+    }
+
+    function studentClassId() {
+      return userDoc().data.classId;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isActivePro() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/pro_memberships/$(request.auth.uid))
+        && get(/databases/$(database)/documents/pro_memberships/$(request.auth.uid)).data.isPro == true
+        && get(/databases/$(database)/documents/pro_memberships/$(request.auth.uid)).data.proExpiresAt != null
+        && get(/databases/$(database)/documents/pro_memberships/$(request.auth.uid)).data.proExpiresAt > request.time;
+    }
+
+    function sessionDoc(sessionId) {
+      return get(/databases/$(database)/documents/sessions/$(sessionId));
+    }
+
+    function canRsvpForUpcomingSession(sessionId) {
+      return exists(/databases/$(database)/documents/sessions/$(sessionId))
+        && sessionDoc(sessionId).data.classId in [studentClassId(), 'all']
+        && (sessionDoc(sessionId).data.isProOnly == false || isActivePro())
+        && sessionDoc(sessionId).data.sessionDate > request.time;
+    }
+
+    // 1. Users Collection
+    match /users/{uid} {
+      allow read: if isAdmin() || isOwner(uid);
+
+      allow create: if isAdmin()
+        || (
+          isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.role == 'student'
+          && request.resource.data.approvalStatus == 'pending'
+          && request.resource.data.mustChangePassword == false
+          && request.resource.data.classId in ['pengusaha', 'anak_sd', 'smp_sma']
+        );
+
+      allow update: if isAdmin()
+        || (
+          isOwner(uid)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.approvalStatus == resource.data.approvalStatus
+          && request.resource.data.classId == resource.data.classId
+          && (
+            request.resource.data.mustChangePassword == resource.data.mustChangePassword
+            || (resource.data.mustChangePassword == true && request.resource.data.mustChangePassword == false)
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // 2. Pro Memberships Collection (Modularly Separated)
+    match /pro_memberships/{uid} {
+      allow read: if isAdmin() || isOwner(uid);
+
+      allow create: if isAdmin()
+        || (
+          isOwner(uid)
+          && request.resource.data.uid == uid
+          && request.resource.data.isPro == false
+          && request.resource.data.planType == 'none'
+        );
+
+      allow update: if isAdmin()
+        || (
+          // Safe auto-expire cleanup by owner when proExpiresAt has already passed
+          isOwner(uid)
+          && resource.data.isPro == true
+          && resource.data.proExpiresAt != null
+          && resource.data.proExpiresAt <= request.time
+          && request.resource.data.isPro == false
+          && request.resource.data.planType == 'none'
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // 3. Classes Metadata
+    match /classes/{classId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 4. App Settings (e.g., Admin WhatsApp number)
+    match /app_settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 5. Class Sessions & Spoilers
+    match /sessions/{sessionId} {
+      allow get: if isAdmin()
+        || (
+          isApprovedStudent()
+          && (
+            resource == null
+            || (
+              resource.data.classId in [studentClassId(), 'all']
+              && (resource.data.isProOnly == false || isActivePro())
+            )
+          )
+        );
+
+      allow list: if isAdmin()
+        || (
+          isApprovedStudent()
+          && resource.data.classId in [studentClassId(), 'all']
+          && (resource.data.isProOnly == false || isActivePro())
+        );
+
+      allow write: if isAdmin();
+    }
+
+    // 5b. Sanitized Pro Session Previews (Title & Date only, NO spoilerText)
+    match /pro_session_previews/{sessionId} {
+      allow read: if isAdmin()
+        || (
+          isApprovedStudent()
+          && resource.data.classId in [studentClassId(), 'all']
+        );
+
+      allow write: if isAdmin();
+    }
+
+    // 6. Attendances (Actual attendance recorded by Admin during class)
+    match /attendances/{attendanceId} {
+      allow read: if isAdmin()
+        || (isApprovedStudent() && resource.data.uid == request.auth.uid);
+
+      allow write: if isAdmin();
+    }
+
+    // 6b. Session RSVPs (Pre-class attendance confirmation by Students, separate from actual attendance)
+    match /session_rsvps/{rsvpId} {
+      allow get: if isAdmin()
+        || (
+          isApprovedStudent()
+          && (
+            (resource == null && rsvpId.matches('.+_' + request.auth.uid))
+            || (resource != null && resource.data.uid == request.auth.uid)
+          )
+        );
+
+      allow list: if isAdmin()
+        || (isApprovedStudent() && resource.data.uid == request.auth.uid);
+
+      allow create: if isAdmin()
+        || (
+          isApprovedStudent()
+          && rsvpId == request.resource.data.sessionId + '_' + request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status in ['attending', 'excused']
+          && canRsvpForUpcomingSession(request.resource.data.sessionId)
+        );
+
+      allow update: if isAdmin()
+        || (
+          isApprovedStudent()
+          && rsvpId == request.resource.data.sessionId + '_' + request.auth.uid
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.sessionId == resource.data.sessionId
+          && request.resource.data.status in ['attending', 'excused']
+          && canRsvpForUpcomingSession(request.resource.data.sessionId)
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // 7. Assignments (Isolated per class)
+    match /assignments/{assignmentId} {
+      allow get: if isAdmin()
+        || (isApprovedStudent() && (resource == null || resource.data.classId == studentClassId()));
+
+      allow list: if isAdmin()
+        || (isApprovedStudent() && resource.data.classId == studentClassId());
+
+      allow write: if isAdmin();
+    }
+
+    // 8. Submissions (Full answer content - PRIVATE to owner & admin only)
+    match /submissions/{submissionId} {
+      allow get: if isAdmin()
+        || (
+          isApprovedStudent()
+          && (
+            (resource == null && submissionId.matches('.+_' + request.auth.uid))
+            || (resource != null && resource.data.uid == request.auth.uid)
+          )
+        );
+
+      allow list: if isAdmin()
+        || (isApprovedStudent() && resource.data.uid == request.auth.uid);
+
+      allow create: if isAdmin()
+        || (
+          isApprovedStudent()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.classId == studentClassId()
+          && request.resource.data.submissionCount is int
+          && request.resource.data.submissionCount >= 1
+        );
+
+      allow update: if isAdmin()
+        || (
+          isApprovedStudent()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.classId == resource.data.classId
+          && request.resource.data.assignmentId == resource.data.assignmentId
+          && request.resource.data.submissionCount is int
+          && request.resource.data.submissionCount >= 1
+          && request.resource.data.get('mentorFeedback', null) == resource.data.get('mentorFeedback', null)
+          && request.resource.data.get('reviewedAt', null) == resource.data.get('reviewedAt', null)
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // 8b. Podium Entries (Classmates see ONLY Name, Avatar, Pro badge, Timestamp, Revision Count - NO content!)
+    match /podium_entries/{entryId} {
+      allow get: if isAdmin()
+        || (isApprovedStudent() && (resource == null || resource.data.classId == studentClassId()));
+
+      allow list: if isAdmin()
+        || (isApprovedStudent() && resource.data.classId == studentClassId());
+
+      allow create: if isAdmin()
+        || (
+          isApprovedStudent()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.classId == studentClassId()
+          && request.resource.data.submissionCount is int
+          && request.resource.data.submissionCount >= 1
+          && !('content' in request.resource.data)
+        );
+
+      allow update: if isAdmin()
+        || (
+          isApprovedStudent()
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.classId == studentClassId()
+          && request.resource.data.submissionCount is int
+          && request.resource.data.submissionCount >= 1
+          && !('content' in request.resource.data)
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // 9. Pro Materials (Full Markdown & Drive Video URL - STRICTLY ACTIVE PRO & ADMIN ONLY)
+    match /pro_materials/{materialId} {
+      allow read: if isAdmin()
+        || (
+          isApprovedStudent()
+          && isActivePro()
+          && resource.data.targetClassId in ['all', studentClassId()]
+        );
+
+      allow write: if isAdmin();
+    }
+
+    // 9b. Pro Catalog Previews (Sanitized locked preview cards for Free users - NO content/URLs)
+    match /pro_catalog/{materialId} {
+      allow read: if isAdmin()
+        || (
+          isApprovedStudent()
+          && resource.data.targetClassId in ['all', studentClassId()]
+        );
+
+      allow write: if isAdmin();
+    }
+
+    // 9c. Regular Class Materials (Accessible to ALL approved students: Free & Pro - plain reading material only)
+    match /regular_materials/{materialId} {
+      allow get: if isAdmin()
+        || (
+          isApprovedStudent()
+          && (resource == null || resource.data.targetClassId in ['all', studentClassId()])
+        );
+
+      allow list: if isAdmin()
+        || (
+          isApprovedStudent()
+          && resource.data.targetClassId in ['all', studentClassId()]
+        );
+
+      allow write: if isAdmin();
+    }
+
+    // 10. In-App Notifications
+    match /notifications/{notifId} {
+      allow get: if isAdmin()
+        || (
+          isSignedIn()
+          && (
+            (resource == null && notifId.matches('^rsvp_reminder_.+_' + request.auth.uid + '_(h1|soon)$'))
+            || (
+              resource != null
+              && (
+                resource.data.targetUid == request.auth.uid
+                || (isApprovedStudent() && resource.data.targetClassId in ['all', studentClassId()])
+                || resource.data.targetClassId == 'all'
+              )
+            )
+          )
+        );
+
+      allow list: if isAdmin()
+        || (
+          isSignedIn()
+          && (
+            resource.data.targetUid == request.auth.uid
+            || (isApprovedStudent() && resource.data.targetClassId in ['all', studentClassId()])
+            || resource.data.targetClassId == 'all'
+          )
+        );
+
+      allow create: if isAdmin()
+        || (
+          isApprovedStudent()
+          && notifId.matches('^rsvp_reminder_.+_' + request.auth.uid + '_(h1|soon)$')
+          && request.resource.data.targetUid == request.auth.uid
+          && request.resource.data.targetClassId == null
+          && request.resource.data.type == 'schedule'
+        );
+
+      allow delete: if isAdmin();
+
+      allow update: if isAdmin()
+        || (
+          isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isReadBy'])
+        );
+    }
+  }
+}
