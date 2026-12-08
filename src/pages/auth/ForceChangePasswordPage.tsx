@@ -13,6 +13,7 @@ export function ForceChangePasswordPage() {
   const { profile } = useAuth();
   const { showToast } = useToast();
 
+  const [needsReauth, setNeedsReauth] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -21,6 +22,10 @@ export function ForceChangePasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (needsReauth && !currentPassword) {
+      showToast('Masukkan kata sandi sementara dari Admin untuk verifikasi.', 'error');
+      return;
+    }
     if (newPassword.length < 6) {
       showToast('Kata sandi baru minimal 6 karakter.', 'error');
       return;
@@ -29,7 +34,7 @@ export function ForceChangePasswordPage() {
       showToast('Konfirmasi kata sandi baru tidak cocok.', 'error');
       return;
     }
-    if (newPassword === currentPassword) {
+    if (needsReauth && newPassword === currentPassword) {
       showToast('Kata sandi baru harus berbeda dari kata sandi sementara.', 'error');
       return;
     }
@@ -37,13 +42,25 @@ export function ForceChangePasswordPage() {
     setSaving(true);
     try {
       await changeOwnPassword({
-        currentPassword,
+        currentPassword: needsReauth ? currentPassword : undefined,
         newPassword,
         clearMustChangeFlag: true,
       });
       showToast('Kata sandi berhasil diperbarui! Selamat belajar.', 'success');
     } catch (err) {
-      showToast(mapFirebaseAuthError(err), 'error');
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: string }).code)
+          : '';
+      if (code === 'auth/requires-recent-login') {
+        setNeedsReauth(true);
+        showToast(
+          'Sesi login perlu verifikasi singkat. Masukkan kata sandi sementara dari Admin lalu simpan lagi.',
+          'error'
+        );
+      } else {
+        showToast(mapFirebaseAuthError(err), 'error');
+      }
     } finally {
       setSaving(false);
     }
@@ -82,20 +99,36 @@ export function ForceChangePasswordPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-md">
-          <div className="flex flex-col gap-xs">
-            <label className="font-label text-label-sm text-light-on-surface">
-              Kata Sandi Sementara
-            </label>
-            <input
-              type={showPwd ? 'text' : 'password'}
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="Masukkan kata sandi awal dari Admin"
-              required
-              className="w-full rounded-control border border-light-outline bg-light-surface-muted px-md py-sm font-body text-body-md text-light-on-surface placeholder:text-light-text-secondary focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-md" autoComplete="off">
+          {needsReauth && (
+            <div className="flex flex-col gap-xs">
+              <label className="font-label text-label-sm text-light-on-surface">
+                Kata Sandi Sementara
+              </label>
+              <div className="relative">
+                <input
+                  type={showPwd ? 'text' : 'password'}
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Masukkan kata sandi awal dari Admin"
+                  autoComplete="current-password"
+                  required
+                  className="w-full rounded-control border border-light-outline bg-light-surface-muted py-sm pr-11 pl-md font-body text-body-md text-light-on-surface placeholder:text-light-text-secondary focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPwd((p) => !p)}
+                  aria-label="Tampilkan kata sandi sementara"
+                  className="absolute top-1/2 right-2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-light-on-surface-muted hover:bg-light-surface"
+                >
+                  <MaterialIcon
+                    name={showPwd ? 'visibility_off' : 'visibility'}
+                    className="text-title-md"
+                  />
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col gap-xs">
             <label className="font-label text-label-sm text-light-on-surface">
@@ -107,6 +140,7 @@ export function ForceChangePasswordPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Minimal 6 karakter"
+                autoComplete="new-password"
                 required
                 minLength={6}
                 className="w-full rounded-control border border-light-outline bg-light-surface py-sm pr-11 pl-md font-body text-body-md text-light-on-surface placeholder:text-light-text-secondary focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
@@ -134,6 +168,7 @@ export function ForceChangePasswordPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Ulangi kata sandi baru"
+              autoComplete="new-password"
               required
               minLength={6}
               className="w-full rounded-control border border-light-outline bg-light-surface px-md py-sm font-body text-body-md text-light-on-surface placeholder:text-light-text-secondary focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"

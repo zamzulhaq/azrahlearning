@@ -35,6 +35,7 @@ android/app/google-services.json
 .idea
 .DS_Store
 
-# Local design archives & Vercel
+# Local design archives, motion workspace & Vercel
 referensi.zip
+motion-video/
 .vercel

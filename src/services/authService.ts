@@ -90,10 +90,11 @@ export async function selfRegisterStudent(input: {
 }
 
 /**
- * Mandatory password change flow for Admin-created or Reset-triggered accounts.
+ * Mandatory password change flow for Admin-created or Reset-triggered accounts,
+ * as well as voluntary password changes from Profile settings.
  */
 export async function changeOwnPassword(params: {
-  currentPassword: string;
+  currentPassword?: string;
   newPassword: string;
   clearMustChangeFlag?: boolean;
 }): Promise<void> {
@@ -102,8 +103,24 @@ export async function changeOwnPassword(params: {
     throw new Error('Sesi login tidak ditemukan. Silakan masuk ulang.');
   }
 
-  const credential = EmailAuthProvider.credential(currentUser.email, params.currentPassword);
-  await reauthenticateWithCredential(currentUser, credential);
+  if (params.currentPassword && params.currentPassword.length > 0) {
+    const credential = EmailAuthProvider.credential(currentUser.email, params.currentPassword);
+    try {
+      await reauthenticateWithCredential(currentUser, credential);
+    } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: string }).code)
+          : '';
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+        throw new Error(
+          'Kata sandi sementara/saat ini tidak cocok. Pastikan huruf besar-kecil benar (contoh: Azrah123!) dan tanpa spasi.'
+        );
+      }
+      throw err;
+    }
+  }
+
   await updatePassword(currentUser, params.newPassword);
 
   if (params.clearMustChangeFlag) {
