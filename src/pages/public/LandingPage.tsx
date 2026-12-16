@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { MaterialIcon } from '../../components/common/MaterialIcon';
+import { MajorSelection } from '../../components/landing/MajorSelection';
 
 const DIVISIONS = [
   {
@@ -77,7 +78,7 @@ export function LandingPage() {
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-reader-terracotta font-display text-label-md text-on-reader-terracotta">
               A
             </span>
-            <span className="font-label text-label-md text-primary">Azrah Store</span>
+            <span className="font-label text-label-md text-primary">Azrah Learning Space</span>
           </Link>
 
           <nav aria-label="Navigasi utama" className="hidden items-center gap-lg md:flex">
@@ -88,10 +89,16 @@ export function LandingPage() {
               Tentang
             </a>
             <a
+              href="#jurusan"
+              className="font-label text-label-sm text-light-on-surface-muted transition-colors duration-state-change hover:text-primary"
+            >
+              Jurusan
+            </a>
+            <a
               href="#divisi"
               className="font-label text-label-sm text-light-on-surface-muted transition-colors duration-state-change hover:text-primary"
             >
-              4 Divisi
+              4 Jenjang
             </a>
             <a
               href="#kurikulum"
@@ -129,16 +136,15 @@ export function LandingPage() {
         <section className="relative overflow-hidden bg-light-surface-muted/70 pt-28 pb-xl">
           <div className="mx-auto flex max-w-3xl flex-col items-center gap-lg px-screen-x py-xl text-center">
             <span className="inline-flex items-center gap-xs rounded-full bg-accent-amber/30 px-md py-xs font-caption text-caption text-primary">
-              Azrah Store Learning Space • Multi-Tier AI Literacy v2.0
+              Azrah Learning Space • Multi-Tier AI Literacy v2.0
             </span>
             <h1 className="font-display text-display-lg-mobile text-balance text-primary sm:text-display-lg">
               Masa Depan Cerdas Bersama{' '}
-              <span className="text-reader-terracotta">Azrah Store Learning Space</span>
+              <span className="text-reader-terracotta">Azrah Learning Space</span>
             </h1>
             <p className="max-w-2xl font-body text-body-md text-pretty text-light-on-surface-muted sm:text-body-lg">
-              Pusat literasi dan praktik Artificial Intelligence untuk 4 jenjang peserta—mulai dari
-              Spark Kids (SD) hingga Executive Circle (Pebisnis)—dengan metode praktik langsung
-              tanpa instalasi rumit.
+              Ruang belajar dan praktik AI terarah untuk semua jenjang—pilih jurusan karyamu dari
+              Kelas Video, Game, hingga Website dengan praktik langsung tanpa instalasi rumit.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-md pt-xs">
               <Link
@@ -149,10 +155,10 @@ export function LandingPage() {
                 <MaterialIcon name="arrow_forward" className="text-title-md" />
               </Link>
               <a
-                href="#divisi"
+                href="#jurusan"
                 className="rounded-full border border-primary px-xl py-md font-label text-label-md text-primary transition-colors duration-state-change hover:bg-light-surface"
               >
-                Lihat 4 Divisi
+                Pilih Jurusan
               </a>
             </div>
           </div>
@@ -180,7 +186,7 @@ export function LandingPage() {
             <div className="overflow-hidden rounded-sheet border border-light-outline bg-accent-sage/20">
               <img
                 src="/stitch-assets/landing_page_playful_editorial_azrah_store_img_1.png"
-                alt="Sesi mentoring kolaboratif Azrah Store Learning Space"
+                alt="Sesi mentoring kolaboratif Azrah Learning Space"
                 className="h-80 w-full object-cover"
               />
             </div>
@@ -258,6 +264,9 @@ export function LandingPage() {
           </div>
         </section>
 
+        {/* Section 2b: Interactive Jurusan Selection */}
+        <MajorSelection />
+
         {/* Section 3: 4 Divisi Utama */}
         <section id="divisi" className="bg-light-surface-muted/70 py-xl">
           <div className="mx-auto flex max-w-6xl flex-col items-center gap-xl px-screen-x">
@@ -328,7 +337,7 @@ export function LandingPage() {
             <div className="overflow-hidden rounded-sheet border border-light-outline bg-accent-amber/20">
               <img
                 src="/stitch-assets/onboarding_apk_3_slide_azrah_learning_space_img_1.png"
-                alt="Praktik langsung kurikulum Azrah Store Learning Space"
+                alt="Praktik langsung kurikulum Azrah Learning Space"
                 className="h-80 w-full object-cover"
               />
             </div>
@@ -382,7 +391,7 @@ export function LandingPage() {
               Dibimbing Langsung oleh Pengisi Berpengalaman
             </h2>
             <p className="max-w-xl font-body text-body-md text-pretty text-light-on-surface-muted">
-              Setiap sesi di Azrah Store Learning Space dipandu langsung agar peserta dari semua
+              Setiap sesi di Azrah Learning Space dipandu langsung agar peserta dari semua
               jenjang dapat memahami materi dengan terarah dan menghasilkan karya nyata.
             </p>
             <div className="flex flex-wrap items-center gap-md pt-xs">
@@ -461,10 +470,10 @@ export function LandingPage() {
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-reader-terracotta font-display text-label-md text-on-reader-terracotta">
                 A
               </span>
-              <span className="font-title text-title-md text-primary">Azrah Store</span>
+              <span className="font-title text-title-md text-primary">Azrah Learning Space</span>
             </div>
             <p className="max-w-xs font-caption text-caption text-pretty text-light-on-surface-muted">
-              Azrah Store Learning Space — Multi-Tier AI Literacy &amp; Productivity Ecosystem untuk
+              Azrah Learning Space — Multi-Tier AI Literacy &amp; Productivity Ecosystem untuk
               semua jenjang.
             </p>
             <span className="font-caption text-caption text-primary">
@@ -555,7 +564,7 @@ export function LandingPage() {
             <span className="font-label text-label-md text-primary">Lokasi &amp; Tautan</span>
             <ul className="flex flex-col gap-sm">
               <li className="font-caption text-caption text-light-on-surface-muted">
-                Kantor Azrah Store (Hybrid)
+                Ruang Belajar Azrah (Hybrid)
               </li>
               <li>
                 <a
@@ -587,7 +596,7 @@ export function LandingPage() {
         <div className="border-t border-light-outline">
           <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-md px-screen-x py-lg sm:flex-row">
             <span className="font-caption text-caption text-light-on-surface-muted">
-              © 2026 Azrah Store Learning Space
+              © 2026 Azrah Learning Space
             </span>
             <p className="font-caption text-caption text-light-on-surface-muted">
               Azrah Learning Space • Developed by Azzam Khalifatulhaq

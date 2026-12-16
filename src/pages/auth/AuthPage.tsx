@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { CopyrightFooter } from '../../components/common/CopyrightFooter';
 import { MaterialIcon } from '../../components/common/MaterialIcon';
 import { CLASS_LIST } from '../../constants/classes';
+import { MAJOR_LIST, getMajorName, isMajorId } from '../../constants/majors';
 import { useToast } from '../../contexts/ToastContext';
 import { isNativeMobileApp } from '../../lib/platform';
 import {
@@ -12,13 +13,15 @@ import {
   requestSelfPasswordReset,
   selfRegisterStudent,
 } from '../../services/authService';
-import type { ClassId } from '../../types';
+import type { ClassId, MajorId } from '../../types';
 
 export function AuthPage() {
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
   const isNative = isNativeMobileApp();
   const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const paramJurusan = searchParams.get('jurusan');
+  const initialMajor: MajorId | '' = isMajorId(paramJurusan) ? paramJurusan : '';
 
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [showPassword, setShowPassword] = useState(false);
@@ -31,11 +34,20 @@ export function AuthPage() {
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [classId, setClassId] = useState<ClassId>('pengusaha');
+  const [majorId, setMajorId] = useState<MajorId | ''>(initialMajor);
+  const [prefilledMajor, setPrefilledMajor] = useState<MajorId | null>(
+    initialMajor ? initialMajor : null
+  );
 
   useEffect(() => {
     const paramMode = searchParams.get('mode');
     if (paramMode === 'register' || paramMode === 'login') {
       setMode(paramMode);
+    }
+    const nextJurusan = searchParams.get('jurusan');
+    if (isMajorId(nextJurusan)) {
+      setMajorId(nextJurusan);
+      setPrefilledMajor(nextJurusan);
     }
   }, [searchParams]);
 
@@ -68,6 +80,7 @@ export function AuthPage() {
           password,
           phone,
           classId,
+          majorId: majorId || null,
         });
         showToast('Pendaftaran terkirim! Menunggu persetujuan (ACC) Admin.', 'success');
       }
@@ -305,6 +318,32 @@ export function AuthPage() {
                 </div>
 
                 <div className="flex flex-col gap-xs">
+                  <div className="flex items-center justify-between gap-xs">
+                    <span className="font-label text-label-sm text-light-on-surface">
+                      Pilihan Jurusan / Role
+                    </span>
+                    {prefilledMajor && majorId === prefilledMajor && (
+                      <span className="rounded-full bg-accent-amber/35 px-sm py-0.5 font-caption text-caption text-primary">
+                        Terisi otomatis • bisa diganti
+                      </span>
+                    )}
+                  </div>
+                  <select
+                    aria-label="Pilihan Jurusan"
+                    value={majorId}
+                    onChange={(e) => setMajorId((e.target.value as MajorId) || '')}
+                    className="w-full rounded-control border border-light-outline bg-light-surface px-md py-sm font-body text-body-md text-light-on-surface focus:border-reader-terracotta focus:ring-1 focus:ring-reader-terracotta focus:outline-none"
+                  >
+                    <option value="">Pilih jurusan belajar (opsional)</option>
+                    {MAJOR_LIST.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} — {m.tagline}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-xs">
                   <label className="font-label text-label-sm text-light-on-surface">
                     Alamat Email
                   </label>
@@ -500,6 +539,31 @@ export function AuthPage() {
 
                   <form onSubmit={handleSubmit} className="flex flex-col gap-md">
                     <div className="flex flex-col gap-xs">
+                      <div className="flex items-center justify-between gap-xs">
+                        <label className="font-label text-label-sm text-light-on-surface">
+                          Pilihan Jurusan / Role
+                        </label>
+                        {prefilledMajor && majorId === prefilledMajor && (
+                          <span className="rounded-full bg-accent-amber/35 px-sm py-0.5 font-caption text-caption text-primary">
+                            Terisi otomatis: {getMajorName(prefilledMajor)} (bisa diganti)
+                          </span>
+                        )}
+                      </div>
+                      <select
+                        value={majorId}
+                        onChange={(e) => setMajorId((e.target.value as MajorId) || '')}
+                        className="w-full rounded-control border border-light-outline bg-light-surface px-md py-sm font-body text-body-md text-light-on-surface focus:border-reader-terracotta focus:ring-1 focus:ring-reader-terracotta focus:outline-none"
+                      >
+                        <option value="">Pilih jurusan belajar (opsional)</option>
+                        {MAJOR_LIST.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} — {m.tagline}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-xs">
                       <label className="font-label text-label-sm text-light-on-surface">
                         Alamat Email
                       </label>
@@ -639,6 +703,31 @@ export function AuthPage() {
                         {CLASS_LIST.map((cls) => (
                           <option key={cls.id} value={cls.id}>
                             {cls.name} — {cls.description}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-xs">
+                      <div className="flex items-center justify-between gap-xs">
+                        <label className="font-label text-label-sm text-light-on-surface">
+                          Pilihan Jurusan / Role
+                        </label>
+                        {prefilledMajor && majorId === prefilledMajor && (
+                          <span className="rounded-full bg-accent-amber/35 px-sm py-0.5 font-caption text-caption text-primary">
+                            Terisi otomatis: {getMajorName(prefilledMajor)} (bisa diganti)
+                          </span>
+                        )}
+                      </div>
+                      <select
+                        value={majorId}
+                        onChange={(e) => setMajorId((e.target.value as MajorId) || '')}
+                        className="w-full rounded-control border border-light-outline bg-light-surface px-md py-sm font-body text-body-md text-light-on-surface focus:border-reader-terracotta focus:ring-1 focus:ring-reader-terracotta focus:outline-none"
+                      >
+                        <option value="">Pilih jurusan belajar (opsional)</option>
+                        {MAJOR_LIST.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.name} — {m.tagline}
                           </option>
                         ))}
                       </select>

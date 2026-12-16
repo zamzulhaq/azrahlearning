@@ -10,7 +10,7 @@ import {
 import { doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { pickAvatarColor } from '../constants/classes';
 import { auth, db, withSecondaryAuth } from '../lib/firebase';
-import type { ClassId, UserProfile } from '../types';
+import type { ClassId, MajorId, UserProfile } from '../types';
 import { createNotification } from './notificationService';
 
 export function mapFirebaseAuthError(error: unknown): string {
@@ -59,6 +59,7 @@ export async function selfRegisterStudent(input: {
   password: string;
   phone: string;
   classId: ClassId;
+  majorId?: MajorId | null;
 }): Promise<void> {
   const cleanEmail = input.email.trim().toLowerCase();
   const cred = await createUserWithEmailAndPassword(auth, cleanEmail, input.password);
@@ -71,6 +72,7 @@ export async function selfRegisterStudent(input: {
     fullName: cleanName,
     phone: input.phone.trim(),
     classId: input.classId,
+    majorId: input.majorId ?? null,
     role: 'student',
     approvalStatus: 'pending',
     mustChangePassword: false,

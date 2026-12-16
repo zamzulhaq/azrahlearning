@@ -1,6 +1,8 @@
 import type { Timestamp } from 'firebase/firestore';
 
 export type ClassId = 'pengusaha' | 'anak_sd' | 'smp_sma';
+/** Jurusan / Role = jalur inti pembelajaran & target karya (terpisah dari Kelas / Jenjang). */
+export type MajorId = 'video' | 'game' | 'website';
 export type TargetClassId = ClassId | 'all';
 export type UserRole = 'admin' | 'student';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
@@ -17,6 +19,7 @@ export interface UserProfile {
   fullName: string;
   phone: string;
   classId: ClassId;
+  majorId?: MajorId | null;
   role: UserRole;
   approvalStatus: ApprovalStatus;
   mustChangePassword: boolean;

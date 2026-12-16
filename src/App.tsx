@@ -19,6 +19,8 @@ import {
   hasCompletedMobileOnboarding,
 } from './pages/mobile/MobileOnboardingPage';
 import { LandingPage } from './pages/public/LandingPage';
+import { MajorDetailPage } from './pages/public/MajorDetailPage';
+import { MAJOR_LIST } from './constants/majors';
 import { AssignmentDetailPage } from './pages/student/AssignmentDetailPage';
 import { SessionDetailPage } from './pages/student/SessionDetailPage';
 import { StudentClassPage } from './pages/student/StudentClassPage';
@@ -87,6 +89,13 @@ function AppRoutes() {
     return (
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        {MAJOR_LIST.map((major) => (
+          <Route
+            key={major.id}
+            path={major.route}
+            element={<MajorDetailPage majorId={major.id} />}
+          />
+        ))}
         <Route path="/auth" element={<AuthPage />} />
         <Route
           path="/welcome"
