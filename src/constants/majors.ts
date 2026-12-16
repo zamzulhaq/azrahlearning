@@ -30,7 +30,11 @@ export interface MajorMeta {
   tint: string;
   tagline: string;
   shortDesc: string;
-  /** Ringkasan Fokus: apa yang dipelajari & bagaimana alurnya */
+  /** Ringkasan singkat 1 kalimat untuk Selection di Landing Page */
+  briefFocus: string;
+  briefFit: string;
+  briefOutcome: string;
+  /** Ringkasan Fokus lengkap untuk halaman detail route */
   focusSummary: string;
   /** Cocok Untuk Siapa */
   fitFor: string[];
@@ -70,6 +74,9 @@ export const MAJOR_LIST: MajorMeta[] = [
     tagline: 'Dari ide ke video yang siap diunggah.',
     shortDesc:
       'Belajar merancang konsep visual, menulis perintah terstruktur, hingga merakit video dan konten kreatif secara bertahap dengan praktik langsung.',
+    briefFocus: 'Konsep visual, prompt terstruktur, dan perakitan video bertahap.',
+    briefFit: 'Kreator pemula, pelaku usaha, hingga pelajar dari semua jenjang.',
+    briefOutcome: 'Video pendek 15–30 detik siap unggah & template prompt.',
     focusSummary:
       'Mulai dari menentukan pesan dan gaya visual, lalu menulis perintah (prompt) yang rapi untuk gambar, suara, dan naskah. Setelah itu semua bahan dirakit jadi video pendek yang enak ditonton—langkah demi langkah, langsung praktik.',
     fitFor: [
@@ -111,6 +118,9 @@ export const MAJOR_LIST: MajorMeta[] = [
     tagline: 'Rancang permainan, lalu mainkan buatanmu sendiri.',
     shortDesc:
       'Belajar merancang alur permainan, karakter, dan aturan main, lalu mewujudkannya menjadi game sederhana yang bisa langsung dimainkan.',
+    briefFocus: 'Alur main, desain karakter, dan logika game bersama AI.',
+    briefFit: 'Pelajar, pendidik, dan pemula tanpa perlu jago coding.',
+    briefOutcome: 'Game browser sederhana yang bisa langsung dimainkan.',
     focusSummary:
       'Dimulai dari ide permainan dan aturan mainnya, lalu merancang karakter serta level. Dengan bantuan AI, rancangan itu diubah menjadi game sederhana berbasis browser yang bisa dicoba dan dibagikan ke teman.',
     fitFor: [
@@ -152,6 +162,9 @@ export const MAJOR_LIST: MajorMeta[] = [
     tagline: 'Punya halaman web sendiri yang bisa dibuka siapa saja.',
     shortDesc:
       'Belajar menyusun isi, tampilan, dan struktur halaman web, lalu membangunnya bersama AI hingga online dan bisa dibagikan.',
+    briefFocus: 'Struktur isi, tata letak rapi, dan membangun web dengan AI.',
+    briefFit: 'UMKM, pelajar, dan pemula yang ingin punya web sendiri.',
+    briefOutcome: 'Halaman web online dengan tautan yang siap dibagikan.',
     focusSummary:
       'Dimulai dari menentukan tujuan halaman dan isinya, lalu merancang tampilan yang rapi. Dengan perintah terstruktur ke AI, rancangan itu jadi halaman web yang bisa diakses lewat tautan—cocok untuk profil, katalog, atau portofolio.',
     fitFor: [

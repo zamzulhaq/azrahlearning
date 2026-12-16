@@ -6,15 +6,21 @@ import { MAJOR_LIST, MAJOR_MAP } from '../../constants/majors';
 import type { MajorId } from '../../types';
 
 /**
- * Landing Page selection: pengunjung membandingkan tiap jurusan
- * (Ringkasan Fokus, Cocok Untuk Siapa, Hasil / Karya) lalu menuju route detail.
+ * Landing Page selection: ringkas & cepat dipindai di halaman utama,
+ * lalu mengarahkan ke route jurusan (/kelasVideo, dst.) untuk penjelasan lengkap.
  */
 export function MajorSelection() {
   const [activeId, setActiveId] = useState<MajorId>(MAJOR_LIST[0].id);
   const active = MAJOR_MAP[activeId];
 
+  const highlights = [
+    { icon: 'route', label: 'Fokus Belajar', text: active.briefFocus },
+    { icon: 'diversity_3', label: 'Cocok Untuk', text: active.briefFit },
+    { icon: 'workspace_premium', label: 'Hasil Karya', text: active.briefOutcome },
+  ];
+
   return (
-    <section id="jurusan" className="mx-auto flex max-w-6xl flex-col gap-xl px-screen-x py-xl">
+    <section id="jurusan" className="mx-auto flex max-w-6xl flex-col gap-lg px-screen-x py-xl">
       <div className="mx-auto flex max-w-2xl flex-col gap-xs text-center">
         <span className="font-caption text-caption text-reader-terracotta">Jurusan Belajar</span>
         <h2 className="font-headline text-headline-lg text-balance text-primary">
@@ -52,7 +58,7 @@ export function MajorSelection() {
             >
               <span
                 className={clsx(
-                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-control',
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-control',
                   selected ? 'bg-accent-amber text-primary' : `${major.tint} text-primary`
                 )}
               >
@@ -74,79 +80,47 @@ export function MajorSelection() {
         })}
       </div>
 
-      {/* Panel penjelasan jurusan aktif */}
+      {/* Panel ringkas */}
       <div
         id="panel-jurusan"
         role="tabpanel"
         aria-labelledby={`tab-jurusan-${active.id}`}
-        className="flex flex-col gap-lg rounded-screen border border-light-outline bg-light-surface-muted/60 p-lg sm:p-xl"
+        className="flex flex-col gap-md rounded-screen border border-light-outline bg-light-surface-muted/60 p-lg"
       >
-        <div className="flex flex-col gap-xs">
-          <h3 className="font-headline text-headline-md text-primary">{active.name}</h3>
-          <p className="max-w-3xl font-body text-body-md text-pretty text-light-on-surface-muted">
-            {active.shortDesc}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-md lg:grid-cols-3">
-          <article className="flex flex-col gap-sm rounded-card bg-light-surface p-md">
-            <span className="flex items-center gap-xs font-label text-label-md text-primary">
-              <MaterialIcon name="route" className="text-title-md text-reader-terracotta" />
-              Ringkasan Fokus
-            </span>
-            <p className="font-body text-body-md text-pretty text-light-on-surface-muted">
-              {active.focusSummary}
+        <div className="flex flex-col justify-between gap-md md:flex-row md:items-center">
+          <div className="flex flex-col gap-xs">
+            <h3 className="font-headline text-headline-md text-primary">{active.name}</h3>
+            <p className="max-w-2xl font-body text-body-md text-pretty text-light-on-surface-muted">
+              {active.shortDesc}
             </p>
-          </article>
-
-          <article className="flex flex-col gap-sm rounded-card bg-light-surface p-md">
-            <span className="flex items-center gap-xs font-label text-label-md text-primary">
-              <MaterialIcon name="diversity_3" className="text-title-md text-reader-terracotta" />
-              Cocok Untuk Siapa
-            </span>
-            <ul className="flex flex-col gap-xs">
-              {active.fitFor.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-start gap-xs font-body text-body-md text-light-on-surface-muted"
-                >
-                  <MaterialIcon name="check" className="mt-0.5 shrink-0 text-label-md text-primary" />
-                  <span className="text-pretty">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </article>
-
-          <article className="flex flex-col gap-sm rounded-card bg-light-surface p-md">
-            <span className="flex items-center gap-xs font-label text-label-md text-primary">
-              <MaterialIcon name="workspace_premium" className="text-title-md text-reader-terracotta" />
-              Hasil / Karya yang Didapat
-            </span>
-            <ul className="flex flex-col gap-xs">
-              {active.outcomes.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-start gap-xs font-body text-body-md text-light-on-surface-muted"
-                >
-                  <MaterialIcon name="star" className="mt-0.5 shrink-0 text-label-md text-accent-amber" />
-                  <span className="text-pretty">{item}</span>
-                </li>
-              ))}
-            </ul>
-          </article>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-md">
+          </div>
           <Link
             to={active.route}
-            className="inline-flex items-center gap-xs rounded-full bg-primary px-xl py-md font-label text-label-md text-on-primary transition-opacity duration-state-change hover:opacity-90"
+            className="inline-flex shrink-0 items-center justify-center gap-xs rounded-full bg-primary px-xl py-md font-label text-label-md text-on-primary transition-opacity duration-state-change hover:opacity-90"
           >
             <span>Pelajari Lebih Lanjut</span>
             <MaterialIcon name="arrow_forward" className="text-title-md" />
           </Link>
-          <span className="font-caption text-caption text-light-on-surface-muted">
-            Lihat materi inti, alur praktik, contoh karya, dan opsi sesi {active.name}.
-          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-sm md:grid-cols-3">
+          {highlights.map((item) => (
+            <div
+              key={item.label}
+              className="flex items-start gap-sm rounded-card bg-light-surface p-md"
+            >
+              <MaterialIcon
+                name={item.icon}
+                className="mt-0.5 shrink-0 text-title-md text-reader-terracotta"
+              />
+              <div className="flex flex-col gap-0.5">
+                <span className="font-label text-label-sm text-primary">{item.label}</span>
+                <span className="font-caption text-caption text-pretty text-light-on-surface-muted">
+                  {item.text}
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
